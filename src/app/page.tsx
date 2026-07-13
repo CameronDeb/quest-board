@@ -1,15 +1,16 @@
-import QuestBoardPage from "@/components/QuestBoardPage";
+import QuestBoardPage, { type Viewer } from "@/components/QuestBoardPage";
 import { SEED_QUESTS, type BoardQuest } from "@/lib/seed-quests";
 
-// Server component: reads open quests from Supabase when configured,
-// otherwise falls back to seed data so the board renders on a fresh clone.
+const hasSupabaseEnv = Boolean(
+  process.env.NEXT_PUBLIC_SUPABASE_URL &&
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+);
+
+// Server component: reads open quests + the signed-in viewer from
+// Supabase when configured, otherwise falls back to seed data so the
+// board renders on a fresh clone.
 async function loadOpenQuests(): Promise<BoardQuest[]> {
-  if (
-    !process.env.NEXT_PUBLIC_SUPABASE_URL ||
-    !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-  ) {
-    return SEED_QUESTS;
-  }
+  if (!hasSupabaseEnv) return SEED_QUESTS;
 
   const { createClient } = await import("@/lib/supabase/server");
   const supabase = await createClient();
@@ -19,7 +20,7 @@ async function loadOpenQuests(): Promise<BoardQuest[]> {
     .eq("status", "open")
     .order("created_at", { ascending: false });
 
-  if (error || !data) return SEED_QUESTS;
+  if (error || !data) return [];
 
   return data.map((q) => ({
     id: q.id,
@@ -35,7 +36,44 @@ async function loadOpenQuests(): Promise<BoardQuest[]> {
   }));
 }
 
+async function loadViewer(): Promise<Viewer | null> {
+  if (!hasSupabaseEnv) return null;
+
+  const { createClient } = await import("@/lib/supabase/server");
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return null;
+
+  const [{ data: profile }, { data: business }] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("role, display_name")
+      .eq("id", user.id)
+      .maybeSingle(),
+    supabase
+      .from("businesses")
+      .select("id")
+      .eq("profile_id", user.id)
+      .maybeSingle(),
+  ]);
+
+  return {
+    id: user.id,
+    displayName: profile?.display_name ?? "Member",
+    role: profile?.role ?? "client",
+    hasBusiness: Boolean(business),
+  };
+}
+
 export default async function Home() {
-  const quests = await loadOpenQuests();
-  return <QuestBoardPage initialQuests={quests} />;
+  const [quests, viewer] = await Promise.all([loadOpenQuests(), loadViewer()]);
+  return (
+    <QuestBoardPage
+      initialQuests={quests}
+      viewer={viewer}
+      live={hasSupabaseEnv}
+    />
+  );
 }

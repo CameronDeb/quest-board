@@ -2,12 +2,22 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import type { QuestCategory } from "@/lib/database.types";
+import { useRouter } from "next/navigation";
+import type { QuestCategory, UserRole } from "@/lib/database.types";
 import { CATEGORIES, CATEGORY_LABELS } from "@/lib/categories";
 import { formatUsd } from "@/lib/money";
 import type { BoardQuest } from "@/lib/seed-quests";
+import { claimQuest, postQuest } from "@/app/actions";
+import { createClient } from "@/lib/supabase/client";
 
 const FEE_RATE = 0.1; // display only — authoritative fee math lives server-side
+
+export interface Viewer {
+  id: string;
+  displayName: string;
+  role: UserRole;
+  hasBusiness: boolean;
+}
 
 type BudgetFilter = "all" | "0-10000" | "10000-30000" | "30000-999999";
 type SortBy = "new" | "high" | "low";
@@ -21,16 +31,25 @@ function ago(hours: number) {
 
 export default function QuestBoardPage({
   initialQuests,
+  viewer,
+  live,
 }: {
   initialQuests: BoardQuest[];
+  viewer: Viewer | null;
+  live: boolean;
 }) {
-  const [quests, setQuests] = useState(initialQuests);
+  const router = useRouter();
+  // Live mode renders straight from server data (router.refresh() after
+  // post/claim delivers new props); local state exists only for demo mode.
+  const [localQuests, setLocalQuests] = useState(initialQuests);
+  const quests = live ? initialQuests : localQuests;
   const [activeCat, setActiveCat] = useState<QuestCategory | "all">("all");
   const [search, setSearch] = useState("");
   const [budget, setBudget] = useState<BudgetFilter>("all");
   const [sortBy, setSortBy] = useState<SortBy>("new");
   const [openModal, setOpenModal] = useState<ModalId>(null);
   const [claimTarget, setClaimTarget] = useState<BoardQuest | null>(null);
+  const [pending, setPending] = useState(false);
   const [toast, setToast] = useState("");
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -77,50 +96,115 @@ export default function QuestBoardPage({
     return list;
   }, [quests, activeCat, search, budget, sortBy]);
 
+  async function handleSignOut() {
+    await createClient().auth.signOut();
+    router.refresh();
+  }
+
   function openClaim(quest: BoardQuest) {
+    if (live && !viewer) {
+      router.push("/login");
+      return;
+    }
     setClaimTarget(quest);
     setOpenModal("claim");
   }
 
-  // TODO: replace with the server claim route (PaymentIntent + conditional
-  // update) once Supabase/Stripe are connected.
-  function confirmClaim() {
+  async function confirmClaim() {
     if (!claimTarget) return;
+
+    if (!live) {
+      // Demo mode (no Supabase configured): purely local.
+      setOpenModal(null);
+      showToast(
+        `Quest claimed. ${formatUsd(claimTarget.budget_cents)} is now held in escrow. Open the quest chat to coordinate.`,
+      );
+      setLocalQuests((qs) => qs.filter((x) => x.id !== claimTarget.id));
+      return;
+    }
+
+    setPending(true);
+    const result = await claimQuest(claimTarget.id);
+    setPending(false);
     setOpenModal(null);
-    showToast(
-      `Quest claimed. ${formatUsd(claimTarget.budget_cents)} is now held in escrow. Open the quest chat to coordinate.`,
-    );
-    setQuests((qs) => qs.filter((x) => x.id !== claimTarget.id));
+    showToast(result.message);
+    if (result.ok) router.refresh();
   }
 
-  // TODO: replace with an insert through the Supabase client (RLS allows
-  // clients to post their own open quests).
-  function postQuest() {
+  function openPost() {
+    if (live && !viewer) {
+      router.push("/login");
+      return;
+    }
+    setOpenModal("post");
+  }
+
+  async function submitPost() {
     const title = pTitle.trim();
     const dollars = parseInt(pBudget, 10);
     if (!title || !dollars || dollars < 20) {
       showToast("A quest needs a title and a bounty of at least $20.");
       return;
     }
-    setQuests((qs) => [
-      {
-        id: `local-${Date.now()}`,
+    if (live && !/^[0-9]{5}$/.test(pZip)) {
+      showToast("Enter a 5-digit ZIP code.");
+      return;
+    }
+
+    if (!live) {
+      setLocalQuests((qs) => [
+        {
+          id: `local-${Date.now()}`,
+          title,
+          category: pCat,
+          description: pDesc.trim() || "Details to be discussed in guild chat.",
+          budget_cents: dollars * 100,
+          loc: pZip ? `ZIP ${pZip}` : "Nearby",
+          postedHoursAgo: 0,
+        },
+        ...qs,
+      ]);
+    } else {
+      setPending(true);
+      const result = await postQuest({
         title,
         category: pCat,
-        description: pDesc.trim() || "Details to be discussed in guild chat.",
-        budget_cents: dollars * 100,
-        loc: pZip ? `ZIP ${pZip}` : "Nearby",
-        postedHoursAgo: 0,
-      },
-      ...qs,
-    ]);
+        description: pDesc.trim(),
+        budgetCents: dollars * 100,
+        zip: pZip,
+      });
+      setPending(false);
+      showToast(result.message);
+      if (!result.ok) return;
+      router.refresh();
+    }
+
     setPTitle("");
     setPBudget("");
     setPDesc("");
     setPZip("");
     setOpenModal(null);
     setActiveCat("all");
-    showToast("Quest posted. Payment is only collected once a business claims it.");
+    if (!live) {
+      showToast("Quest posted. Payment is only collected once a business claims it.");
+    }
+  }
+
+  function handleBusinessCta() {
+    setOpenModal(null);
+    if (!live) {
+      showToast("Verification flow would start here (Stripe Connect onboarding)");
+      return;
+    }
+    if (!viewer) {
+      router.push("/login?mode=signup");
+      return;
+    }
+    if (!viewer.hasBusiness) {
+      router.push("/onboard/business");
+      return;
+    }
+    showToast("Your business is already set up.");
   }
 
   const claimFee = claimTarget
@@ -136,10 +220,37 @@ export default function QuestBoardPage({
           <span className="tag">A quest board for local trades</span>
         </Link>
         <div className="gw-header-actions">
-          <button className="btn btn-ghost" onClick={() => setOpenModal("business")}>
-            Join as a business
-          </button>
-          <button className="btn btn-wax" onClick={() => setOpenModal("post")}>
+          {viewer ? (
+            <>
+              <span className="tag" style={{ alignSelf: "center" }}>
+                {viewer.displayName}
+                {viewer.role === "business" ? " · business" : ""}
+              </span>
+              {viewer.role === "business" && !viewer.hasBusiness && (
+                <Link className="btn btn-ghost" href="/onboard/business">
+                  Finish business setup
+                </Link>
+              )}
+              <button className="btn btn-ghost" onClick={handleSignOut}>
+                Sign out
+              </button>
+            </>
+          ) : (
+            <>
+              {live && (
+                <Link className="btn btn-ghost" href="/login">
+                  Sign in
+                </Link>
+              )}
+              <button
+                className="btn btn-ghost"
+                onClick={() => setOpenModal("business")}
+              >
+                Join as a business
+              </button>
+            </>
+          )}
+          <button className="btn btn-wax" onClick={openPost}>
             Post a quest
           </button>
         </div>
@@ -285,11 +396,9 @@ export default function QuestBoardPage({
               </div>
             </div>
             <p className="escrow-note">
-              The client&apos;s payment is captured into escrow when you claim. Funds are
-              released to your account once both of you mark the quest complete. The
-              client can cancel for a full refund at any time before you start work.
-              Contact details stay masked until the quest is claimed and payment is
-              secured — until then, chat happens here.
+              {live
+                ? "Payments aren't wired up yet — claiming takes the quest off the board and assigns it to your business. Escrow, refunds, and payouts arrive with Stripe integration."
+                : "The client's payment is captured into escrow when you claim. Funds are released to your account once both of you mark the quest complete. The client can cancel for a full refund at any time before you start work. Contact details stay masked until the quest is claimed and payment is secured — until then, chat happens here."}
             </p>
             <div className="actions">
               <button
@@ -299,8 +408,8 @@ export default function QuestBoardPage({
               >
                 Not yet
               </button>
-              <button className="btn btn-claim" onClick={confirmClaim}>
-                Claim quest
+              <button className="btn btn-claim" onClick={confirmClaim} disabled={pending}>
+                {pending ? "Claiming…" : "Claim quest"}
               </button>
             </div>
           </div>
@@ -372,8 +481,8 @@ export default function QuestBoardPage({
               >
                 Cancel
               </button>
-              <button className="btn btn-wax" onClick={postQuest}>
-                Pin it to the board
+              <button className="btn btn-wax" onClick={submitPost} disabled={pending}>
+                {pending ? "Pinning…" : "Pin it to the board"}
               </button>
             </div>
           </div>
@@ -409,13 +518,7 @@ export default function QuestBoardPage({
               </div>
             </div>
             <div className="actions">
-              <button
-                className="btn btn-claim"
-                onClick={() => {
-                  setOpenModal(null);
-                  showToast("Verification flow would start here (Stripe Connect onboarding)");
-                }}
-              >
+              <button className="btn btn-claim" onClick={handleBusinessCta}>
                 Begin verification
               </button>
             </div>

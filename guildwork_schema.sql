@@ -47,17 +47,20 @@ create table public.profiles (
   created_at   timestamptz not null default now()
 );
 
--- Auto-create a profile on signup.
+-- Auto-create a profile on signup. Role comes from signup metadata
+-- (guarded: anything other than 'business' becomes 'client').
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
 security definer set search_path = public
 as $$
 begin
-  insert into public.profiles (id, display_name)
+  insert into public.profiles (id, display_name, role)
   values (
     new.id,
-    coalesce(new.raw_user_meta_data ->> 'display_name', 'New member')
+    coalesce(new.raw_user_meta_data ->> 'display_name', 'New member'),
+    (case when new.raw_user_meta_data ->> 'role' = 'business'
+          then 'business' else 'client' end)::user_role
   );
   return new;
 end;

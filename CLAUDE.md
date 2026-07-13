@@ -28,8 +28,10 @@ No test framework is set up yet. Copy `.env.example` to `.env.local` to connect 
 
 ## Layout
 
-- `src/app/` — routes. `page.tsx` is the quest board (server component; falls back to `src/lib/seed-quests.ts` when Supabase isn't configured).
-- `src/components/QuestBoardPage.tsx` — the board UI (client component: filters, claim/post modals).
+- `supabase/migrations/` — SQL migrations. The initial migration mirrors [guildwork_schema.sql](guildwork_schema.sql); keep the two in sync.
+- `src/app/` — routes. `page.tsx` is the quest board (server component; falls back to `src/lib/seed-quests.ts` when Supabase isn't configured — "demo mode"). `/login` and `/onboard/business` are neutral-styled auth/onboarding pages; signup role (client|business) travels in auth metadata and the `handle_new_user` trigger writes it to `profiles.role`.
+- `src/app/actions.ts` — server actions: `postQuest` (session client, RLS-enforced insert) and `claimQuest` (service-role conditional update `where status='open'`; no payment yet — the PaymentIntent step slots in front of the same conditional update later).
+- `src/components/QuestBoardPage.tsx` — the board UI (client component: filters, claim/post modals). In live mode it renders server props and refreshes after actions; local state mutations exist only for demo mode.
 - `src/lib/supabase/` — three clients with distinct trust levels: `client.ts` (browser, anon), `server.ts` (server, anon + session cookies), `admin.ts` (service-role, RLS bypass — server routes only, guarded by `server-only`).
 - `src/lib/stripe.ts` — server-only Stripe client + fee math (`transferAmountCents`).
 - `src/lib/database.types.ts` — hand-written types mirroring the SQL schema; regenerate with `supabase gen types` once a project is connected. Table row types must stay `type` aliases (not `interface`) or supabase-js query inference collapses to `never`.
