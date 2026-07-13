@@ -1,26 +1,616 @@
 @import "tailwindcss";
 
+/* ============================================================
+   Guildwork board theme — ported from guildwork-reference-v2.html.
+   These styles cover the parchment/wax-seal quest board register.
+   Payment + onboarding screens use plain Tailwind (clean, neutral)
+   and should NOT use these classes.
+   ============================================================ */
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --wood-frame: #2e2015;
+  --wood-a: #4a3526;
+  --wood-b: #56402e;
+  --parchment: #f1e4c7;
+  --parchment-deep: #e2cfa6;
+  --parchment-edge: #c9b181;
+  --ink: #372b1f;
+  --ink-soft: #6b5a44;
+  --wax: #a6342c;
+  --wax-dark: #7e241e;
+  --brass: #c9a55c;
+  --pine: #33503f;
+  --shadow: rgba(20, 12, 5, 0.5);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-alegreya), Georgia, serif;
+  color: var(--ink);
+  background: var(--wood-frame);
+  min-height: 100vh;
+}
+
+/* ---------- Header : the guild sign ---------- */
+.gw-header {
+  background:
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.12) 0 2px, transparent 2px 160px),
+    linear-gradient(180deg, #241811, #2e2015);
+  border-bottom: 4px solid #1b120b;
+  padding: 14px 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  box-shadow: 0 6px 18px var(--shadow);
+}
+
+.gw-logo {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  text-decoration: none;
+}
+.gw-logo-seal {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #c4463c, var(--wax) 55%, var(--wax-dark));
+  box-shadow: inset 0 -3px 5px rgba(0, 0, 0, 0.35), 0 2px 4px rgba(0, 0, 0, 0.5);
+  display: grid;
+  place-items: center;
+  color: #f6e3c2;
+  font-family: var(--font-pirata), serif;
+  font-size: 22px;
+  align-self: center;
+}
+.gw-logo h1 {
+  font-family: var(--font-pirata), serif;
+  font-weight: 400;
+  font-size: 34px;
+  color: var(--parchment);
+  letter-spacing: 1px;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.55);
+}
+.gw-logo .tag {
+  font-family: var(--font-alegreya-sc), sans-serif;
+  font-size: 13px;
+  letter-spacing: 1.5px;
+  color: var(--brass);
+}
+
+.gw-header-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.btn {
+  font-family: var(--font-alegreya-sc), sans-serif;
+  font-weight: 700;
+  letter-spacing: 1px;
+  font-size: 15px;
+  border: none;
+  cursor: pointer;
+  border-radius: 6px;
+  padding: 10px 18px;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+}
+.btn:focus-visible {
+  outline: 3px solid var(--brass);
+  outline-offset: 2px;
+}
+.btn-wax {
+  background: linear-gradient(180deg, #b93e33, var(--wax) 60%, var(--wax-dark));
+  color: #f9ebd2;
+  box-shadow: 0 3px 0 var(--wax-dark), 0 5px 10px rgba(0, 0, 0, 0.4);
+}
+.btn-wax:hover {
+  transform: translateY(-1px);
+}
+.btn-wax:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 var(--wax-dark);
+}
+.btn-ghost {
+  background: transparent;
+  color: var(--parchment);
+  border: 1.5px solid rgba(241, 228, 199, 0.4);
+}
+.btn-ghost:hover {
+  border-color: var(--brass);
+  color: var(--brass);
+}
+
+/* ---------- How it works ribbon ---------- */
+.gw-ribbon {
+  background: linear-gradient(180deg, var(--parchment-deep), #d8c297);
+  border-bottom: 3px solid var(--parchment-edge);
+  padding: 10px 20px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px 14px;
+  flex-wrap: wrap;
+  font-family: var(--font-alegreya-sc), sans-serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: var(--ink);
+}
+.gw-ribbon .step {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.gw-ribbon .step em {
+  font-style: normal;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--pine);
+  color: var(--parchment);
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+}
+.gw-ribbon .arrow {
+  color: var(--ink-soft);
+}
+
+/* ---------- The board ---------- */
+.board-wrap {
+  max-width: 1180px;
+  margin: 34px auto 60px;
+  padding: 0 18px;
+}
+
+.board {
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.1) 0 3px, transparent 3px 118px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.02) 0 1px, transparent 1px 90px),
+    linear-gradient(160deg, var(--wood-b), var(--wood-a));
+  border: 14px solid transparent;
+  border-image: linear-gradient(145deg, #20150d, #3a281a 40%, #191009) 1;
+  box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.55), 0 14px 40px rgba(0, 0, 0, 0.6);
+  padding: 26px 26px 34px;
+}
+
+.board-title {
+  text-align: center;
+  margin-bottom: 4px;
+}
+.board-title h2 {
+  font-family: var(--font-pirata), serif;
+  font-weight: 400;
+  font-size: clamp(30px, 4.5vw, 44px);
+  color: var(--parchment);
+  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.5);
+  letter-spacing: 1.5px;
+}
+.board-title p {
+  color: var(--brass);
+  font-family: var(--font-alegreya-sc), sans-serif;
+  letter-spacing: 2px;
+  font-size: 14px;
+  margin-top: 2px;
+}
+
+/* ---------- Filters : hanging tags ---------- */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  margin: 22px 0 8px;
+}
+.tag-chip {
+  font-family: var(--font-alegreya-sc), sans-serif;
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 1px;
+  color: var(--ink);
+  background: linear-gradient(180deg, var(--parchment), var(--parchment-deep));
+  border: 1.5px solid var(--parchment-edge);
+  border-radius: 4px;
+  padding: 7px 14px 7px 24px;
+  cursor: pointer;
+  position: relative;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.35);
+  transition: transform 0.12s ease, background 0.12s;
+}
+.tag-chip::before {
+  content: "";
+  position: absolute;
+  left: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--wood-frame);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.25);
+}
+.tag-chip:hover {
+  transform: translateY(-2px);
+}
+.tag-chip:focus-visible {
+  outline: 3px solid var(--brass);
+  outline-offset: 2px;
+}
+.tag-chip.active {
+  background: linear-gradient(180deg, #3d5c49, var(--pine));
+  color: var(--parchment);
+  border-color: #24382c;
+}
+.tag-chip.active::before {
+  background: var(--brass);
+}
+
+.filter-row2 {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin: 10px 0 24px;
+}
+.filter-row2 select,
+.filter-row2 input {
+  font-family: var(--font-alegreya), serif;
+  font-size: 15px;
+  color: var(--ink);
+  background: var(--parchment);
+  border: 1.5px solid var(--parchment-edge);
+  border-radius: 4px;
+  padding: 8px 12px;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.3);
+}
+.filter-row2 input {
+  width: 240px;
+  max-width: 70vw;
+}
+.filter-row2 select:focus-visible,
+.filter-row2 input:focus-visible {
+  outline: 3px solid var(--brass);
+}
+
+/* ---------- Quest cards ---------- */
+.quest-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
+  gap: 26px 22px;
+  padding-top: 8px;
+}
+
+.quest {
+  background:
+    radial-gradient(ellipse at 20% 8%, rgba(255, 255, 255, 0.5), transparent 55%),
+    radial-gradient(ellipse at 85% 95%, rgba(150, 115, 60, 0.22), transparent 60%),
+    linear-gradient(170deg, var(--parchment), var(--parchment-deep));
+  border: 1px solid var(--parchment-edge);
+  border-radius: 3px;
+  padding: 30px 20px 18px;
+  position: relative;
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  /* torn bottom edge */
+  clip-path: polygon(0 0, 100% 0, 100% 96%, 96% 100%, 90% 97%, 82% 100%, 74% 97.5%, 66% 100%, 58% 97%, 50% 100%, 42% 97.5%, 34% 100%, 26% 97%, 18% 100%, 10% 97.5%, 4% 100%, 0 96%);
+}
+.quest:nth-child(3n + 1) {
+  transform: rotate(-0.7deg);
+}
+.quest:nth-child(3n + 2) {
+  transform: rotate(0.5deg);
+}
+.quest:nth-child(3n) {
+  transform: rotate(-0.3deg);
+}
+.quest:hover {
+  transform: rotate(0deg) translateY(-4px);
+  box-shadow: 0 14px 26px rgba(0, 0, 0, 0.55);
+  z-index: 2;
+}
+
+.quest .pin {
+  position: absolute;
+  top: 9px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #e8534a, var(--wax) 60%, var(--wax-dark));
+  box-shadow: 0 3px 4px rgba(0, 0, 0, 0.45), inset 0 -2px 2px rgba(0, 0, 0, 0.3);
+}
+
+.quest-cat {
+  font-family: var(--font-alegreya-sc), sans-serif;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  color: var(--parchment);
+  background: var(--pine);
+  align-self: flex-start;
+  padding: 3px 10px;
+  border-radius: 3px;
+}
+
+.quest h3 {
+  font-family: var(--font-alegreya), Georgia, serif;
+  font-weight: 700;
+  font-size: 20.5px;
+  line-height: 1.2;
+}
+
+.quest p.desc {
+  font-size: 15.5px;
+  line-height: 1.45;
+  color: var(--ink);
+  flex-grow: 1;
+}
+
+.quest .meta {
+  font-family: var(--font-alegreya-sc), sans-serif;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: var(--ink-soft);
+  display: flex;
+  justify-content: space-between;
+  border-top: 1px dashed var(--parchment-edge);
+  padding-top: 8px;
+}
+
+.quest .bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.bounty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bounty .seal {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 33% 28%, #c4463c, var(--wax) 55%, var(--wax-dark));
+  box-shadow: inset 0 -4px 6px rgba(0, 0, 0, 0.35), inset 0 2px 3px rgba(255, 255, 255, 0.2), 0 3px 6px rgba(0, 0, 0, 0.4);
+  display: grid;
+  place-items: center;
+  color: #f9ebd2;
+  font-family: var(--font-alegreya-sc), sans-serif;
+  font-weight: 700;
+  font-size: 14px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  flex-shrink: 0;
+}
+.bounty .label {
+  font-family: var(--font-alegreya-sc), sans-serif;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  color: var(--ink-soft);
+  line-height: 1.2;
+}
+
+.btn-claim {
+  background: linear-gradient(180deg, #3d5c49, var(--pine));
+  color: var(--parchment);
+  box-shadow: 0 3px 0 #22362a, 0 5px 8px rgba(0, 0, 0, 0.35);
+  padding: 9px 16px;
+}
+.btn-claim:hover {
+  transform: translateY(-1px);
+}
+.btn-claim:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 #22362a;
+}
+
+.board-empty {
+  text-align: center;
+  color: var(--parchment);
+  font-family: var(--font-alegreya-sc), sans-serif;
+  letter-spacing: 1.5px;
+  padding: 50px 10px;
+  grid-column: 1 / -1;
+  opacity: 0.85;
+}
+
+/* ---------- Modals ---------- */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 9, 4, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  padding: 18px;
+}
+
+.scroll {
+  background:
+    radial-gradient(ellipse at 15% 5%, rgba(255, 255, 255, 0.55), transparent 50%),
+    linear-gradient(170deg, var(--parchment), var(--parchment-deep));
+  border: 1px solid var(--parchment-edge);
+  border-radius: 4px;
+  max-width: 460px;
+  width: 100%;
+  padding: 28px 26px 24px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+  position: relative;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+.scroll h3 {
+  font-family: var(--font-alegreya), Georgia, serif;
+  font-weight: 700;
+  font-size: 23px;
+  margin-bottom: 4px;
+}
+.scroll .sub {
+  font-family: var(--font-alegreya-sc), sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  color: var(--ink-soft);
+  margin-bottom: 16px;
+}
+.close-x {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  background: none;
+  border: none;
+  font-size: 22px;
+  font-family: var(--font-alegreya), serif;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.close-x:focus-visible {
+  outline: 3px solid var(--brass);
+}
+
+.ledger {
+  border: 1.5px solid var(--parchment-edge);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.35);
+  padding: 14px 16px;
+  margin: 12px 0 16px;
+  font-size: 16px;
+}
+.ledger .row {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+}
+.ledger .row.total {
+  border-top: 1.5px dashed var(--parchment-edge);
+  margin-top: 6px;
+  padding-top: 9px;
+  font-weight: 700;
+}
+.ledger .fee {
+  color: var(--wax);
+}
+
+.escrow-note {
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+  font-style: italic;
+  margin-bottom: 16px;
+}
+
+.scroll label {
+  display: block;
+  font-family: var(--font-alegreya-sc), sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  color: var(--ink-soft);
+  margin: 12px 0 4px;
+}
+.scroll input,
+.scroll select,
+.scroll textarea {
+  width: 100%;
+  font-family: var(--font-alegreya), serif;
+  font-size: 15.5px;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.5);
+  border: 1.5px solid var(--parchment-edge);
+  border-radius: 4px;
+  padding: 9px 11px;
+}
+.scroll textarea {
+  resize: vertical;
+  min-height: 74px;
+}
+.scroll input:focus-visible,
+.scroll select:focus-visible,
+.scroll textarea:focus-visible {
+  outline: 3px solid var(--brass);
+}
+
+.scroll .actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.toast {
+  position: fixed;
+  bottom: 26px;
+  left: 50%;
+  transform: translateX(-50%) translateY(80px);
+  background: var(--pine);
+  color: var(--parchment);
+  font-family: var(--font-alegreya-sc), sans-serif;
+  font-weight: 700;
+  letter-spacing: 1px;
+  font-size: 15px;
+  padding: 12px 22px;
+  border-radius: 6px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  transition: transform 0.3s ease, opacity 0.3s ease;
+  z-index: 200;
+  pointer-events: none;
+  text-align: center;
+}
+.toast.show {
+  transform: translateX(-50%) translateY(0);
+  opacity: 1;
+}
+
+.gw-footer {
+  text-align: center;
+  color: rgba(241, 228, 199, 0.55);
+  font-family: var(--font-alegreya-sc), sans-serif;
+  font-size: 13px;
+  letter-spacing: 1.5px;
+  padding: 0 20px 40px;
+  line-height: 1.9;
+}
+
+@media (max-width: 560px) {
+  .gw-header {
+    padding: 12px 14px;
+  }
+  .gw-logo h1 {
+    font-size: 27px;
+  }
+  .gw-logo .tag {
+    display: none;
+  }
+  .board {
+    padding: 18px 12px 24px;
+    border-width: 9px;
+  }
+  .quest-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+  .quest,
+  .quest:hover {
+    transform: none;
+  }
 }

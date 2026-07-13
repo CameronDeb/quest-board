@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guildwork — A quest board for local trades</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Alegreya:ital,wght@0,400;0,500;0,700;1,400&family=Alegreya+Sans+SC:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --wood-frame: #2E2015;
+    --wood-a: #4A3526;
+    --wood-b: #56402e;
+    --parchment: #F1E4C7;
+    --parchment-deep: #E2CFA6;
+    --parchment-edge: #C9B181;
+    --ink: #372B1F;
+    --ink-soft: #6B5A44;
+    --wax: #A6342C;
+    --wax-dark: #7E241E;
+    --brass: #C9A55C;
+    --pine: #33503F;
+    --shadow: rgba(20, 12, 5, 0.5);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Alegreya', Georgia, serif;
+    color: var(--ink);
+    background: var(--wood-frame);
+    min-height: 100vh;
+  }
+
+  /* ---------- Header : the guild sign ---------- */
+  header {
+    background:
+      repeating-linear-gradient(90deg, rgba(0,0,0,0.12) 0 2px, transparent 2px 160px),
+      linear-gradient(180deg, #241811, #2E2015);
+    border-bottom: 4px solid #1B120B;
+    padding: 14px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    box-shadow: 0 6px 18px var(--shadow);
+  }
+
+  .logo {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    text-decoration: none;
+  }
+  .logo-seal {
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 32% 28%, #c4463c, var(--wax) 55%, var(--wax-dark));
+    box-shadow: inset 0 -3px 5px rgba(0,0,0,0.35), 0 2px 4px rgba(0,0,0,0.5);
+    display: grid; place-items: center;
+    color: #F6E3C2;
+    font-family: 'Pirata One', serif;
+    font-size: 22px;
+    align-self: center;
+  }
+  .logo h1 {
+    font-family: 'Pirata One', serif;
+    font-weight: 400;
+    font-size: 34px;
+    color: var(--parchment);
+    letter-spacing: 1px;
+    text-shadow: 0 2px 0 rgba(0,0,0,0.55);
+  }
+  .logo span.tag {
+    font-family: 'Alegreya Sans SC', sans-serif;
+    font-size: 13px;
+    letter-spacing: 1.5px;
+    color: var(--brass);
+  }
+
+  .header-actions { display: flex; gap: 10px; align-items: center; }
+
+  .btn {
+    font-family: 'Alegreya Sans SC', sans-serif;
+    font-weight: 700;
+    letter-spacing: 1px;
+    font-size: 15px;
+    border: none;
+    cursor: pointer;
+    border-radius: 6px;
+    padding: 10px 18px;
+    transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+  }
+  .btn:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; }
+  .btn-wax {
+    background: linear-gradient(180deg, #B93E33, var(--wax) 60%, var(--wax-dark));
+    color: #F9EBD2;
+    box-shadow: 0 3px 0 var(--wax-dark), 0 5px 10px rgba(0,0,0,0.4);
+  }
+  .btn-wax:hover { transform: translateY(-1px); }
+  .btn-wax:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--wax-dark); }
+  .btn-ghost {
+    background: transparent;
+    color: var(--parchment);
+    border: 1.5px solid rgba(241, 228, 199, 0.4);
+  }
+  .btn-ghost:hover { border-color: var(--brass); color: var(--brass); }
+
+  /* ---------- How it works ribbon ---------- */
+  .ribbon {
+    background: linear-gradient(180deg, var(--parchment-deep), #D8C297);
+    border-bottom: 3px solid var(--parchment-edge);
+    padding: 10px 20px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px 14px;
+    flex-wrap: wrap;
+    font-family: 'Alegreya Sans SC', sans-serif;
+    font-size: 13.5px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--ink);
+  }
+  .ribbon .step { display: flex; align-items: center; gap: 7px; }
+  .ribbon .step em {
+    font-style: normal;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: var(--pine);
+    color: var(--parchment);
+    display: grid; place-items: center;
+    font-size: 11px;
+  }
+  .ribbon .arrow { color: var(--ink-soft); }
+
+  /* ---------- The board ---------- */
+  .board-wrap {
+    max-width: 1180px;
+    margin: 34px auto 60px;
+    padding: 0 18px;
+  }
+
+  .board {
+    background:
+      repeating-linear-gradient(0deg, rgba(0,0,0,0.10) 0 3px, transparent 3px 118px),
+      repeating-linear-gradient(90deg, rgba(255,255,255,0.02) 0 1px, transparent 1px 90px),
+      linear-gradient(160deg, var(--wood-b), var(--wood-a));
+    border: 14px solid transparent;
+    border-image: linear-gradient(145deg, #20150D, #3A281A 40%, #191009) 1;
+    box-shadow: inset 0 0 60px rgba(0,0,0,0.55), 0 14px 40px rgba(0,0,0,0.6);
+    padding: 26px 26px 34px;
+  }
+
+  .board-title {
+    text-align: center;
+    margin-bottom: 4px;
+  }
+  .board-title h2 {
+    font-family: 'Pirata One', serif;
+    font-weight: 400;
+    font-size: clamp(30px, 4.5vw, 44px);
+    color: var(--parchment);
+    text-shadow: 0 3px 0 rgba(0,0,0,0.5);
+    letter-spacing: 1.5px;
+  }
+  .board-title p {
+    color: var(--brass);
+    font-family: 'Alegreya Sans SC', sans-serif;
+    letter-spacing: 2px;
+    font-size: 14px;
+    margin-top: 2px;
+  }
+
+  /* ---------- Filters : hanging tags ---------- */
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    margin: 22px 0 8px;
+  }
+  .tag-chip {
+    font-family: 'Alegreya Sans SC', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: 1px;
+    color: var(--ink);
+    background: linear-gradient(180deg, var(--parchment), var(--parchment-deep));
+    border: 1.5px solid var(--parchment-edge);
+    border-radius: 4px;
+    padding: 7px 14px 7px 24px;
+    cursor: pointer;
+    position: relative;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.35);
+    transition: transform 0.12s ease, background 0.12s;
+  }
+  .tag-chip::before {
+    content: "";
+    position: absolute;
+    left: 9px; top: 50%;
+    transform: translateY(-50%);
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--wood-frame);
+    box-shadow: inset 0 1px 1px rgba(255,255,255,0.25);
+  }
+  .tag-chip:hover { transform: translateY(-2px); }
+  .tag-chip:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; }
+  .tag-chip.active {
+    background: linear-gradient(180deg, #3D5C49, var(--pine));
+    color: var(--parchment);
+    border-color: #24382C;
+  }
+  .tag-chip.active::before { background: var(--brass); }
+
+  .filter-row2 {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin: 10px 0 24px;
+  }
+  .filter-row2 select, .filter-row2 input {
+    font-family: 'Alegreya', serif;
+    font-size: 15px;
+    color: var(--ink);
+    background: var(--parchment);
+    border: 1.5px solid var(--parchment-edge);
+    border-radius: 4px;
+    padding: 8px 12px;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.3);
+  }
+  .filter-row2 input { width: 240px; max-width: 70vw; }
+  .filter-row2 select:focus-visible, .filter-row2 input:focus-visible { outline: 3px solid var(--brass); }
+
+  /* ---------- Quest cards ---------- */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
+    gap: 26px 22px;
+    padding-top: 8px;
+  }
+
+  .quest {
+    background:
+      radial-gradient(ellipse at 20% 8%, rgba(255,255,255,0.5), transparent 55%),
+      radial-gradient(ellipse at 85% 95%, rgba(150,115,60,0.22), transparent 60%),
+      linear-gradient(170deg, var(--parchment), var(--parchment-deep));
+    border: 1px solid var(--parchment-edge);
+    border-radius: 3px;
+    padding: 30px 20px 18px;
+    position: relative;
+    box-shadow: 0 8px 16px rgba(0,0,0,0.45);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    /* torn bottom edge */
+    clip-path: polygon(0 0, 100% 0, 100% 96%, 96% 100%, 90% 97%, 82% 100%, 74% 97.5%, 66% 100%, 58% 97%, 50% 100%, 42% 97.5%, 34% 100%, 26% 97%, 18% 100%, 10% 97.5%, 4% 100%, 0 96%);
+  }
+  .quest:nth-child(3n+1) { transform: rotate(-0.7deg); }
+  .quest:nth-child(3n+2) { transform: rotate(0.5deg); }
+  .quest:nth-child(3n)   { transform: rotate(-0.3deg); }
+  .quest:hover {
+    transform: rotate(0deg) translateY(-4px);
+    box-shadow: 0 14px 26px rgba(0,0,0,0.55);
+    z-index: 2;
+  }
+
+  .pin {
+    position: absolute;
+    top: 9px; left: 50%;
+    transform: translateX(-50%);
+    width: 15px; height: 15px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #E8534A, var(--wax) 60%, var(--wax-dark));
+    box-shadow: 0 3px 4px rgba(0,0,0,0.45), inset 0 -2px 2px rgba(0,0,0,0.3);
+  }
+
+  .quest-cat {
+    font-family: 'Alegreya Sans SC', sans-serif;
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    color: var(--parchment);
+    background: var(--pine);
+    align-self: flex-start;
+    padding: 3px 10px;
+    border-radius: 3px;
+  }
+
+  .quest h3 {
+    font-family: 'Alegreya', Georgia, serif;
+    font-weight: 700;
+    font-size: 20.5px;
+    line-height: 1.2;
+  }
+
+  .quest p.desc {
+    font-size: 15.5px;
+    line-height: 1.45;
+    color: var(--ink);
+    flex-grow: 1;
+  }
+
+  .quest .meta {
+    font-family: 'Alegreya Sans SC', sans-serif;
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--ink-soft);
+    display: flex;
+    justify-content: space-between;
+    border-top: 1px dashed var(--parchment-edge);
+    padding-top: 8px;
+  }
+
+  .quest .bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .bounty {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .bounty .seal {
+    width: 52px; height: 52px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 33% 28%, #C4463C, var(--wax) 55%, var(--wax-dark));
+    box-shadow: inset 0 -4px 6px rgba(0,0,0,0.35), inset 0 2px 3px rgba(255,255,255,0.2), 0 3px 6px rgba(0,0,0,0.4);
+    display: grid;
+    place-items: center;
+    color: #F9EBD2;
+    font-family: 'Alegreya Sans SC', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.4);
+    flex-shrink: 0;
+  }
+  .bounty .label {
+    font-family: 'Alegreya Sans SC', sans-serif;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    color: var(--ink-soft);
+    line-height: 1.2;
+  }
+
+  .btn-claim {
+    background: linear-gradient(180deg, #3D5C49, var(--pine));
+    color: var(--parchment);
+    box-shadow: 0 3px 0 #22362A, 0 5px 8px rgba(0,0,0,0.35);
+    padding: 9px 16px;
+  }
+  .btn-claim:hover { transform: translateY(-1px); }
+  .btn-claim:active { transform: translateY(1px); box-shadow: 0 1px 0 #22362A; }
+
+  .empty {
+    text-align: center;
+    color: var(--parchment);
+    font-family: 'Alegreya Sans SC', sans-serif;
+    letter-spacing: 1.5px;
+    padding: 50px 10px;
+    grid-column: 1 / -1;
+    opacity: 0.85;
+  }
+
+  /* ---------- Modals ---------- */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 9, 4, 0.72);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 18px;
+  }
+  .overlay.open { display: flex; }
+
+  .scroll {
+    background:
+      radial-gradient(ellipse at 15% 5%, rgba(255,255,255,0.55), transparent 50%),
+      linear-gradient(170deg, var(--parchment), var(--parchment-deep));
+    border: 1px solid var(--parchment-edge);
+    border-radius: 4px;
+    max-width: 460px;
+    width: 100%;
+    padding: 28px 26px 24px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.7);
+    position: relative;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .scroll h3 {
+    font-family: 'Alegreya', Georgia, serif;
+    font-weight: 700;
+    font-size: 23px;
+    margin-bottom: 4px;
+  }
+  .scroll .sub {
+    font-family: 'Alegreya Sans SC', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    color: var(--ink-soft);
+    margin-bottom: 16px;
+  }
+  .close-x {
+    position: absolute;
+    top: 12px; right: 14px;
+    background: none;
+    border: none;
+    font-size: 22px;
+    font-family: 'Alegreya', serif;
+    color: var(--ink-soft);
+    cursor: pointer;
+  }
+  .close-x:focus-visible { outline: 3px solid var(--brass); }
+
+  .ledger {
+    border: 1.5px solid var(--parchment-edge);
+    border-radius: 4px;
+    background: rgba(255,255,255,0.35);
+    padding: 14px 16px;
+    margin: 12px 0 16px;
+    font-size: 16px;
+  }
+  .ledger .row {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 0;
+  }
+  .ledger .row.total {
+    border-top: 1.5px dashed var(--parchment-edge);
+    margin-top: 6px;
+    padding-top: 9px;
+    font-weight: 700;
+  }
+  .ledger .fee { color: var(--wax); }
+
+  .escrow-note {
+    font-size: 14.5px;
+    line-height: 1.5;
+    color: var(--ink-soft);
+    font-style: italic;
+    margin-bottom: 16px;
+  }
+
+  .scroll label {
+    display: block;
+    font-family: 'Alegreya Sans SC', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    color: var(--ink-soft);
+    margin: 12px 0 4px;
+  }
+  .scroll input, .scroll select, .scroll textarea {
+    width: 100%;
+    font-family: 'Alegreya', serif;
+    font-size: 15.5px;
+    color: var(--ink);
+    background: rgba(255,255,255,0.5);
+    border: 1.5px solid var(--parchment-edge);
+    border-radius: 4px;
+    padding: 9px 11px;
+  }
+  .scroll textarea { resize: vertical; min-height: 74px; }
+  .scroll input:focus-visible, .scroll select:focus-visible, .scroll textarea:focus-visible { outline: 3px solid var(--brass); }
+
+  .scroll .actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 18px;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 26px; left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--pine);
+    color: var(--parchment);
+    font-family: 'Alegreya Sans SC', sans-serif;
+    font-weight: 700;
+    letter-spacing: 1px;
+    font-size: 15px;
+    padding: 12px 22px;
+    border-radius: 6px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+    opacity: 0;
+    transition: transform 0.3s ease, opacity 0.3s ease;
+    z-index: 200;
+    pointer-events: none;
+    text-align: center;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+  footer {
+    text-align: center;
+    color: rgba(241, 228, 199, 0.55);
+    font-family: 'Alegreya Sans SC', sans-serif;
+    font-size: 13px;
+    letter-spacing: 1.5px;
+    padding: 0 20px 40px;
+    line-height: 1.9;
+  }
+
+  @media (max-width: 560px) {
+    header { padding: 12px 14px; }
+    .logo h1 { font-size: 27px; }
+    .logo span.tag { display: none; }
+    .board { padding: 18px 12px 24px; border-width: 9px; }
+    .grid { grid-template-columns: 1fr; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+    .quest, .quest:hover { transform: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <a class="logo" href="#">
+    <span class="logo-seal">G</span>
+    <h1>Guildwork</h1>
+    <span class="tag">A quest board for local trades</span>
+  </a>
+  <div class="header-actions">
+    <button class="btn btn-ghost" onclick="openModal('businessModal')">Join as a business</button>
+    <button class="btn btn-wax" onclick="openModal('postModal')">Post a quest</button>
+  </div>
+</header>
+
+<div class="ribbon" role="list" aria-label="How it works">
+  <span class="step" role="listitem"><em>1</em> Post your quest</span><span class="arrow">→</span>
+  <span class="step" role="listitem"><em>2</em> A verified business claims it</span><span class="arrow">→</span>
+  <span class="step" role="listitem"><em>3</em> Payment held in escrow</span><span class="arrow">→</span>
+  <span class="step" role="listitem"><em>4</em> Both sides approve</span><span class="arrow">→</span>
+  <span class="step" role="listitem"><em>5</em> Bounty released</span>
+</div>
+
+<main class="board-wrap">
+  <div class="board">
+    <div class="board-title">
+      <h2>The Quest Board</h2>
+      <p>Open bounties · Tucson, AZ</p>
+    </div>
+
+    <div class="filters" id="catFilters" role="tablist" aria-label="Filter by category"></div>
+
+    <div class="filter-row2">
+      <input type="search" id="searchBox" placeholder="Search quests…" aria-label="Search quests">
+      <select id="budgetFilter" aria-label="Filter by bounty size">
+        <option value="all">Any bounty</option>
+        <option value="0-100">Under $100</option>
+        <option value="100-300">$100 – $300</option>
+        <option value="300-9999">$300+</option>
+      </select>
+      <select id="sortBy" aria-label="Sort quests">
+        <option value="new">Newest first</option>
+        <option value="high">Highest bounty</option>
+        <option value="low">Lowest bounty</option>
+      </select>
+    </div>
+
+    <div class="grid" id="questGrid"></div>
+  </div>
+</main>
+
+<footer>
+  Payments held safely in escrow via Stripe · Every business identity-verified before payout<br>
+  Guild fee: 10% of the bounty, only when the quest is completed
+</footer>
+
+<!-- Claim modal -->
+<div class="overlay" id="claimModal" role="dialog" aria-modal="true" aria-labelledby="claimTitle">
+  <div class="scroll">
+    <button class="close-x" onclick="closeModal('claimModal')" aria-label="Close">✕</button>
+    <h3 id="claimTitle">Claim this quest</h3>
+    <p class="sub" id="claimQuestName"></p>
+    <div class="ledger" id="claimLedger"></div>
+    <p class="escrow-note">The client's payment is captured into escrow when you claim. Funds are released to your account once both of you mark the quest complete. The client can cancel for a full refund at any time before you start work. Contact details stay masked until the quest is claimed and payment is secured — until then, chat happens here.</p>
+    <div class="actions">
+      <button class="btn btn-ghost" style="color: var(--ink); border-color: var(--parchment-edge);" onclick="closeModal('claimModal')">Not yet</button>
+      <button class="btn btn-claim" onclick="confirmClaim()">Claim quest</button>
+    </div>
+  </div>
+</div>
+
+<!-- Post quest modal -->
+<div class="overlay" id="postModal" role="dialog" aria-modal="true" aria-labelledby="postTitle">
+  <div class="scroll">
+    <button class="close-x" onclick="closeModal('postModal')" aria-label="Close">✕</button>
+    <h3 id="postTitle">Post a quest</h3>
+    <p class="sub">Tell the guild what you need done</p>
+    <label for="pTitle">Quest title</label>
+    <input id="pTitle" placeholder="e.g. Full interior detail for my SUV">
+    <label for="pCat">Category</label>
+    <select id="pCat"></select>
+    <label for="pBudget">Bounty (your budget, USD)</label>
+    <input id="pBudget" type="number" min="20" placeholder="150">
+    <label for="pDesc">Details</label>
+    <textarea id="pDesc" placeholder="What needs doing, when, and anything a business should know."></textarea>
+    <label for="pZip">ZIP code</label>
+    <input id="pZip" placeholder="85719" maxlength="5">
+    <div class="actions">
+      <button class="btn btn-ghost" style="color: var(--ink); border-color: var(--parchment-edge);" onclick="closeModal('postModal')">Cancel</button>
+      <button class="btn btn-wax" onclick="postQuest()">Pin it to the board</button>
+    </div>
+  </div>
+</div>
+
+<!-- Business signup modal -->
+<div class="overlay" id="businessModal" role="dialog" aria-modal="true" aria-labelledby="bizTitle">
+  <div class="scroll">
+    <button class="close-x" onclick="closeModal('businessModal')" aria-label="Close">✕</button>
+    <h3 id="bizTitle">Join as a business</h3>
+    <p class="sub">Verification required</p>
+    <p style="font-size:15.5px; line-height:1.55; margin-bottom:12px;">
+      To claim quests and receive payouts, your business completes identity verification through our payments partner, Stripe. You'll provide your legal business name, tax ID, and a bank account. Verification is required before you can claim your first quest.
+    </p>
+    <div class="ledger">
+      <div class="row"><span>Sign up</span><span>Free</span></div>
+      <div class="row"><span>Claiming a quest</span><span>Free</span></div>
+      <div class="row"><span>Guild fee on completed quests</span><span class="fee">10%</span></div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-claim" onclick="closeModal('businessModal'); showToast('Verification flow would start here (Stripe Connect onboarding)')">Begin verification</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const CATEGORIES = ["All", "Detailing", "Photography", "Landscaping", "Cleaning", "Handyman", "Pet Care"];
+
+  let quests = [
+    { id: 1, title: "Full Interior Detail — Family SUV", cat: "Detailing", desc: "Three kids, one dog, zero mercy. Seats shampooed, carpets extracted, and the mystery smell banished.", bounty: 180, loc: "Midtown", posted: 2 },
+    { id: 2, title: "Engagement Photos at Gates Pass", cat: "Photography", desc: "Golden hour session, roughly 90 minutes. Want 30+ edited shots for save-the-dates.", bounty: 350, loc: "West Side", posted: 5 },
+    { id: 3, title: "Desert Landscaping Refresh", cat: "Landscaping", desc: "Front yard gravel re-leveled, two ocotillos planted, drip line checked before summer.", bounty: 420, loc: "Oro Valley", posted: 8 },
+    { id: 4, title: "Move-Out Deep Clean, 2BR Apartment", cat: "Cleaning", desc: "Need the full deposit back. Oven, baseboards, blinds — the landlord checks everything.", bounty: 220, loc: "Campus Area", posted: 12 },
+    { id: 5, title: "Ceramic Coat My Weekend Car", cat: "Detailing", desc: "Paint correction plus ceramic coating on a well-kept coupe. Garage kept, single stage OK.", bounty: 600, loc: "Foothills", posted: 20 },
+    { id: 6, title: "Product Photos for Etsy Shop", cat: "Photography", desc: "About 25 handmade candles shot on white and lifestyle backgrounds. Files ready for listings.", bounty: 160, loc: "Remote drop-off", posted: 26 },
+    { id: 7, title: "Hang Floating Shelves + Fix Door", cat: "Handyman", desc: "Four shelves into drywall with anchors, and a bedroom door that won't latch anymore.", bounty: 95, loc: "East Side", posted: 30 },
+    { id: 8, title: "Dog Walking, Weekday Afternoons", cat: "Pet Care", desc: "Energetic heeler mix needs 45-minute walks Mon–Thu while I'm on campus. Recurring quest.", bounty: 80, loc: "Sam Hughes", posted: 33 },
+    { id: 9, title: "Headshots for Small Team of 6", cat: "Photography", desc: "Clean, consistent headshots for our website. One location, one afternoon, quick turnaround.", bounty: 280, loc: "Downtown", posted: 41 }
+  ];
+
+  let activeCat = "All";
+  let activeQuest = null;
+  const FEE = 0.10;
+
+  const grid = document.getElementById("questGrid");
+  const catWrap = document.getElementById("catFilters");
+  const money = n => "$" + n.toLocaleString();
+
+  function ago(h) {
+    if (h < 24) return h + "h ago";
+    return Math.floor(h / 24) + "d ago";
+  }
+
+  function renderFilters() {
+    catWrap.innerHTML = "";
+    CATEGORIES.forEach(c => {
+      const b = document.createElement("button");
+      b.className = "tag-chip" + (c === activeCat ? " active" : "");
+      b.textContent = c;
+      b.setAttribute("role", "tab");
+      b.setAttribute("aria-selected", c === activeCat);
+      b.onclick = () => { activeCat = c; renderFilters(); renderQuests(); };
+      catWrap.appendChild(b);
+    });
+    const sel = document.getElementById("pCat");
+    sel.innerHTML = CATEGORIES.slice(1).map(c => `<option>${c}</option>`).join("");
+  }
+
+  function renderQuests() {
+    const q = document.getElementById("searchBox").value.toLowerCase();
+    const budget = document.getElementById("budgetFilter").value;
+    const sort = document.getElementById("sortBy").value;
+
+    let list = quests.filter(x =>
+      (activeCat === "All" || x.cat === activeCat) &&
+      (x.title.toLowerCase().includes(q) || x.desc.toLowerCase().includes(q))
+    );
+    if (budget !== "all") {
+      const [lo, hi] = budget.split("-").map(Number);
+      list = list.filter(x => x.bounty >= lo && x.bounty <= hi);
+    }
+    if (sort === "high") list.sort((a, b) => b.bounty - a.bounty);
+    else if (sort === "low") list.sort((a, b) => a.bounty - b.bounty);
+    else list.sort((a, b) => a.posted - b.posted);
+
+    grid.innerHTML = "";
+    if (!list.length) {
+      grid.innerHTML = `<div class="empty">No quests match these filters. Broaden your search or post a new quest.</div>`;
+      return;
+    }
+    list.forEach(x => {
+      const card = document.createElement("article");
+      card.className = "quest";
+      card.innerHTML = `
+        <span class="pin" aria-hidden="true"></span>
+        <span class="quest-cat">${x.cat}</span>
+        <h3>${x.title}</h3>
+        <p class="desc">${x.desc}</p>
+        <div class="meta"><span>📍 ${x.loc}</span><span>Pinned ${ago(x.posted)}</span></div>
+        <div class="bottom">
+          <div class="bounty">
+            <span class="seal">${money(x.bounty)}</span>
+            <span class="label">Bounty<br>in escrow</span>
+          </div>
+          <button class="btn btn-claim" data-id="${x.id}">Claim quest</button>
+        </div>`;
+      card.querySelector(".btn-claim").onclick = () => openClaim(x.id);
+      grid.appendChild(card);
+    });
+  }
+
+  function openClaim(id) {
+    activeQuest = quests.find(x => x.id === id);
+    document.getElementById("claimQuestName").textContent = activeQuest.title;
+    const fee = Math.round(activeQuest.bounty * FEE);
+    document.getElementById("claimLedger").innerHTML = `
+      <div class="row"><span>Bounty (client pays into escrow)</span><span>${money(activeQuest.bounty)}</span></div>
+      <div class="row"><span>Guild fee (10%)</span><span class="fee">−${money(fee)}</span></div>
+      <div class="row total"><span>You receive on completion</span><span>${money(activeQuest.bounty - fee)}</span></div>`;
+    openModal("claimModal");
+  }
+
+  function confirmClaim() {
+    closeModal("claimModal");
+    showToast(`Quest claimed. ${money(activeQuest.bounty)} is now held in escrow. Open the quest chat to coordinate.`);
+    quests = quests.filter(x => x.id !== activeQuest.id);
+    renderQuests();
+  }
+
+  function postQuest() {
+    const title = document.getElementById("pTitle").value.trim();
+    const bounty = parseInt(document.getElementById("pBudget").value, 10);
+    if (!title || !bounty || bounty < 20) {
+      showToast("A quest needs a title and a bounty of at least $20.");
+      return;
+    }
+    quests.unshift({
+      id: Date.now(),
+      title,
+      cat: document.getElementById("pCat").value,
+      desc: document.getElementById("pDesc").value.trim() || "Details to be discussed in guild chat.",
+      bounty,
+      loc: document.getElementById("pZip").value ? "ZIP " + document.getElementById("pZip").value : "Nearby",
+      posted: 0
+    });
+    ["pTitle", "pBudget", "pDesc", "pZip"].forEach(i => document.getElementById(i).value = "");
+    closeModal("postModal");
+    activeCat = "All";
+    renderFilters();
+    renderQuests();
+    showToast("Quest posted. Payment is only collected once a business claims it.");
+  }
+
+  function openModal(id) { document.getElementById(id).classList.add("open"); }
+  function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+  document.querySelectorAll(".overlay").forEach(o => o.addEventListener("click", e => {
+    if (e.target === o) o.classList.remove("open");
+  }));
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") document.querySelectorAll(".overlay.open").forEach(o => o.classList.remove("open"));
+  });
+
+  let toastTimer;
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 3400);
+  }
+
+  document.getElementById("searchBox").addEventListener("input", renderQuests);
+  document.getElementById("budgetFilter").addEventListener("change", renderQuests);
+  document.getElementById("sortBy").addEventListener("change", renderQuests);
+
+  renderFilters();
+  renderQuests();
+</script>
+</body>
+</html>
