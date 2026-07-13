@@ -72,6 +72,17 @@ export type Message = {
   created_at: string;
 }
 
+// Aggregate row from the business_leaderboard view (RLS-bypassing,
+// aggregate-only by design).
+export type LeaderboardEntry = {
+  id: string;
+  business_name: string;
+  jobs_claimed: number;
+  jobs_completed: number;
+  avg_rating: number | null;
+  review_count: number;
+};
+
 export type Review = {
   id: string;
   quest_id: string;
@@ -119,7 +130,12 @@ export type Database = {
         Relationships: [];
       };
     };
-    Views: Record<string, never>;
+    Views: {
+      business_leaderboard: {
+        Row: LeaderboardEntry;
+        Relationships: [];
+      };
+    };
     Functions: {
       is_quest_participant: {
         Args: { q_id: string };

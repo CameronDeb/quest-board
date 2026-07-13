@@ -1,5 +1,7 @@
 import QuestBoardPage, { type Viewer } from "@/components/QuestBoardPage";
 import { SEED_QUESTS, type BoardQuest } from "@/lib/seed-quests";
+import { SEED_LEADERBOARD } from "@/lib/seed-leaderboard";
+import type { LeaderboardEntry } from "@/lib/database.types";
 
 const hasSupabaseEnv = Boolean(
   process.env.NEXT_PUBLIC_SUPABASE_URL &&
@@ -67,12 +69,30 @@ async function loadViewer(): Promise<Viewer | null> {
   };
 }
 
+async function loadLeaderboard(): Promise<LeaderboardEntry[]> {
+  if (!hasSupabaseEnv) return SEED_LEADERBOARD;
+
+  const { createClient } = await import("@/lib/supabase/server");
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("business_leaderboard")
+    .select("*");
+
+  if (error || !data) return [];
+  return data;
+}
+
 export default async function Home() {
-  const [quests, viewer] = await Promise.all([loadOpenQuests(), loadViewer()]);
+  const [quests, viewer, leaderboard] = await Promise.all([
+    loadOpenQuests(),
+    loadViewer(),
+    loadLeaderboard(),
+  ]);
   return (
     <QuestBoardPage
       initialQuests={quests}
       viewer={viewer}
+      leaderboard={leaderboard}
       live={hasSupabaseEnv}
     />
   );

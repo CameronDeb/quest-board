@@ -61,8 +61,7 @@ This is the core of the product; get it right.
 
 ## Design
 
-The design reference is [guildwork-reference-v2.html](guildwork-reference-v2.html). Two distinct visual registers:
+Two distinct visual registers:
 
-- **Quest board / browsing**: keep the parchment, wood-board, wax-seal aesthetic — parchment cards with torn edges and slight rotation, wax-seal bounty badges, hanging-tag filters. CSS variables and fonts (`Alegreya`, `Alegreya Sans SC`) are defined in the reference.
-- **Payment and onboarding screens** (checkout, Stripe Connect onboarding, anything money-related): **clean and neutral** — no parchment theming. Trust matters more than flavor here.
-- The blackletter font (`Pirata One`) appears **only** in the logo and the board headline. Nowhere else.
+- **Quest board / browsing**: warm, professional, a little playful. The medieval flavor lives in the *copy* (quests, bounties, guild fee, Guild Standings) and small signatures — the wax-seal logo mark and circular bounty badge — on an otherwise clean cream-and-ink UI (`globals.css` variables; fonts `Alegreya` + `Alegreya Sans SC`). Deliberately retired: the blackletter font (Pirata One), wood-plank textures, torn parchment edges, tilted cards, pushpins. Don't reintroduce them — [guildwork-reference-v2.html](guildwork-reference-v2.html) is the *original, heavier* mock kept for layout/content reference only; `globals.css` is the styling source of truth now.
+- **Payment and onboarding screens** (checkout, Stripe Connect onboarding, auth, anything money-related): **clean and neutral** — plain Tailwind, no board theming. Trust matters more than flavor here.

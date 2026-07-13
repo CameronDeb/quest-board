@@ -3,7 +3,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { QuestCategory, UserRole } from "@/lib/database.types";
+import type {
+  LeaderboardEntry,
+  QuestCategory,
+  UserRole,
+} from "@/lib/database.types";
 import { CATEGORIES, CATEGORY_LABELS } from "@/lib/categories";
 import { formatUsd } from "@/lib/money";
 import type { BoardQuest } from "@/lib/seed-quests";
@@ -29,13 +33,21 @@ function ago(hours: number) {
   return `${Math.floor(hours / 24)}d ago`;
 }
 
+const MEDALS = ["🥇", "🥈", "🥉"];
+
+function medal(i: number) {
+  return MEDALS[i] ?? `${i + 1}.`;
+}
+
 export default function QuestBoardPage({
   initialQuests,
   viewer,
+  leaderboard,
   live,
 }: {
   initialQuests: BoardQuest[];
   viewer: Viewer | null;
+  leaderboard: LeaderboardEntry[];
   live: boolean;
 }) {
   const router = useRouter();
@@ -211,6 +223,28 @@ export default function QuestBoardPage({
     ? Math.round(claimTarget.budget_cents * FEE_RATE)
     : 0;
 
+  const topRated = useMemo(
+    () =>
+      leaderboard
+        .filter((b) => b.review_count > 0 && b.avg_rating !== null)
+        .sort(
+          (a, b) =>
+            (b.avg_rating ?? 0) - (a.avg_rating ?? 0) ||
+            b.review_count - a.review_count,
+        )
+        .slice(0, 5),
+    [leaderboard],
+  );
+
+  const mostActive = useMemo(
+    () =>
+      leaderboard
+        .filter((b) => b.jobs_claimed > 0)
+        .sort((a, b) => b.jobs_claimed - a.jobs_claimed)
+        .slice(0, 5),
+    [leaderboard],
+  );
+
   return (
     <>
       <header className="gw-header">
@@ -334,13 +368,12 @@ export default function QuestBoardPage({
             )}
             {visible.map((x) => (
               <article className="quest" key={x.id}>
-                <span className="pin" aria-hidden="true" />
                 <span className="quest-cat">{CATEGORY_LABELS[x.category]}</span>
                 <h3>{x.title}</h3>
                 <p className="desc">{x.description}</p>
                 <div className="meta">
                   <span>📍 {x.loc}</span>
-                  <span>Pinned {ago(x.postedHoursAgo)}</span>
+                  <span>Posted {ago(x.postedHoursAgo)}</span>
                 </div>
                 <div className="bottom">
                   <div className="bounty">
@@ -359,6 +392,62 @@ export default function QuestBoardPage({
             ))}
           </div>
         </div>
+
+        <section className="standings" aria-label="Guild standings">
+          <div className="standings-head">
+            <h2>Guild Standings</h2>
+            <p>The businesses making a name for themselves</p>
+          </div>
+          <div className="standings-grid">
+            <div className="standings-card">
+              <h3>⭐ Highest rated</h3>
+              {topRated.length === 0 ? (
+                <p className="standings-empty">
+                  No reviews yet — complete a quest to enter the standings.
+                </p>
+              ) : (
+                <ol>
+                  {topRated.map((b, i) => (
+                    <li key={b.id}>
+                      <span className="medal" aria-hidden="true">
+                        {medal(i)}
+                      </span>
+                      <span className="who">{b.business_name}</span>
+                      <span className="stat">
+                        <strong>{b.avg_rating?.toFixed(1)} ★</strong> ·{" "}
+                        {b.review_count}{" "}
+                        {b.review_count === 1 ? "review" : "reviews"}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
+            <div className="standings-card">
+              <h3>🛠️ Most quests taken</h3>
+              {mostActive.length === 0 ? (
+                <p className="standings-empty">
+                  No quests claimed yet — the board is wide open.
+                </p>
+              ) : (
+                <ol>
+                  {mostActive.map((b, i) => (
+                    <li key={b.id}>
+                      <span className="medal" aria-hidden="true">
+                        {medal(i)}
+                      </span>
+                      <span className="who">{b.business_name}</span>
+                      <span className="stat">
+                        <strong>{b.jobs_claimed}</strong> taken ·{" "}
+                        {b.jobs_completed} done
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
+          </div>
+        </section>
       </main>
 
       <footer className="gw-footer">
