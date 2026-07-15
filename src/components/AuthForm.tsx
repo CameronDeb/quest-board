@@ -160,6 +160,20 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
               ? "Sign in"
               : "Create account"}
         </button>
+
+        {mode === "signup" && (
+          <p className="mt-3 text-center text-xs text-neutral-500">
+            By creating an account you agree to our{" "}
+            <a href="/terms" className="underline">
+              Terms of Service
+            </a>{" "}
+            and{" "}
+            <a href="/privacy" className="underline">
+              Privacy Policy
+            </a>
+            .
+          </p>
+        )}
       </form>
 
       <p className="mt-4 text-center text-sm text-neutral-500">

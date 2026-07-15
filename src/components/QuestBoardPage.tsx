@@ -469,6 +469,10 @@ export default function QuestBoardPage({
         Guild fee: 10% of the bounty, only when the quest is completed
         <br />
         <Link href="/blog">Guild Notes — local guides for Tucson services</Link>
+        {" · "}
+        <Link href="/terms">Terms</Link>
+        {" · "}
+        <Link href="/privacy">Privacy</Link>
       </footer>
 
       {openModal === "claim" && claimTarget && (
