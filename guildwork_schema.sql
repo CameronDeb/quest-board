@@ -217,8 +217,14 @@ create policy "businesses: create own, pending only"
   );
 
 -- ---------- quests ----------
--- Read: the open board is visible to all signed-in users; otherwise
--- only participants see the quest.
+-- Read: the open board is PUBLIC (landing page + SEO; open quests
+-- hold no contact info). Claimed-and-later quests are visible to
+-- participants only.
+create policy "quests: anyone can read the open board"
+  on public.quests for select
+  to anon
+  using (status = 'open');
+
 create policy "quests: read board or own"
   on public.quests for select
   to authenticated

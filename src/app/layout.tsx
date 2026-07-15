@@ -1,5 +1,11 @@
 import type { Metadata } from "next";
 import { Alegreya, Alegreya_Sans_SC } from "next/font/google";
+import {
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SITE_TAGLINE,
+  SITE_URL,
+} from "@/lib/site";
 import "./globals.css";
 
 const alegreya = Alegreya({
@@ -15,9 +21,24 @@ const alegreyaSC = Alegreya_Sans_SC({
 });
 
 export const metadata: Metadata = {
-  title: "Guildwork — A quest board for local trades",
-  description:
-    "Post a quest, a verified Tucson business claims it, and payment is held in escrow until both sides approve.",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: `${SITE_NAME} — ${SITE_TAGLINE}`,
+    template: `%s — ${SITE_NAME}`,
+  },
+  description: SITE_DESCRIPTION,
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    title: `${SITE_NAME} — ${SITE_TAGLINE}`,
+    description: SITE_DESCRIPTION,
+    locale: "en_US",
+  },
+  twitter: {
+    card: "summary",
+    title: `${SITE_NAME} — ${SITE_TAGLINE}`,
+    description: SITE_DESCRIPTION,
+  },
 };
 
 export default function RootLayout({

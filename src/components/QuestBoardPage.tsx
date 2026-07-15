@@ -44,11 +44,13 @@ export default function QuestBoardPage({
   viewer,
   leaderboard,
   live,
+  loadError = false,
 }: {
   initialQuests: BoardQuest[];
   viewer: Viewer | null;
   leaderboard: LeaderboardEntry[];
   live: boolean;
+  loadError?: boolean;
 }) {
   const router = useRouter();
   // Live mode renders straight from server data (router.refresh() after
@@ -265,6 +267,9 @@ export default function QuestBoardPage({
                   Finish business setup
                 </Link>
               )}
+              <Link className="btn btn-ghost" href="/quests">
+                My quests
+              </Link>
               <button className="btn btn-ghost" onClick={handleSignOut}>
                 Sign out
               </button>
@@ -361,9 +366,17 @@ export default function QuestBoardPage({
           </div>
 
           <div className="quest-grid">
-            {visible.length === 0 && (
+            {loadError && (
               <div className="board-empty">
-                No quests match these filters. Broaden your search or post a new quest.
+                The board couldn&apos;t be reached — refresh in a moment. If it
+                keeps happening, the guild&apos;s scribes are on it.
+              </div>
+            )}
+            {!loadError && visible.length === 0 && (
+              <div className="board-empty">
+                {quests.length === 0
+                  ? "The board is wide open — be the first to post a quest."
+                  : "No quests match these filters. Broaden your search or post a new quest."}
               </div>
             )}
             {visible.map((x) => (
@@ -454,6 +467,8 @@ export default function QuestBoardPage({
         Payments held safely in escrow via Stripe · Every business identity-verified before payout
         <br />
         Guild fee: 10% of the bounty, only when the quest is completed
+        <br />
+        <Link href="/blog">Guild Notes — local guides for Tucson services</Link>
       </footer>
 
       {openModal === "claim" && claimTarget && (

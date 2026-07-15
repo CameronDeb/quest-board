@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import BusinessOnboardForm from "@/components/BusinessOnboardForm";
 
-export const metadata = { title: "Business setup — Guildwork" };
+export const metadata = { title: "Business setup" };
 
 export default async function BusinessOnboardPage() {
   if (

@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import AuthForm from "@/components/AuthForm";
 
-export const metadata = { title: "Sign in — Guildwork" };
+export const metadata = { title: "Sign in" };
 
 export default async function LoginPage(props: {
   searchParams: Promise<{ mode?: string }>;
