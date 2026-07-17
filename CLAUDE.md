@@ -26,10 +26,12 @@ Two source-of-truth documents:
 
 No test framework is set up yet. Copy `.env.example` to `.env.local` to connect Supabase/Stripe; without env vars the board renders seed data and the proxy skips session refresh.
 
+Known dev-server quirk (seen twice): after certain file changes the Turbopack dev cache goes stale and every route except `/` starts returning 404 (or errors reference file contents that no longer exist). Fix: stop the dev server, delete `.next`, restart.
+
 ## Layout
 
 - `supabase/migrations/` — SQL migrations. The initial migration mirrors [guildwork_schema.sql](guildwork_schema.sql); keep the two in sync. Note: **open quests are publicly readable** (anon RLS policy) — a deliberate landing-page/SEO decision; open quests hold no contact info.
-- `src/app/` — routes. `page.tsx` is the quest board (server component; falls back to `src/lib/seed-quests.ts` when Supabase isn't configured — "demo mode"). `/quests` is the signed-in "My Quests" view (posted + claimed). `/login` and `/onboard/business` are neutral-styled auth/onboarding pages; signup role (client|business) travels in auth metadata and the `handle_new_user` trigger writes it to `profiles.role`.
+- `src/app/` — routes. `page.tsx` is the quest board (server component; falls back to `src/lib/seed-quests.ts` when Supabase isn't configured — "demo mode"). `/quests` is the signed-in "My Quests" view (posted + claimed). `/login`, `/reset-password`, and `/onboard/business` are neutral-styled auth/onboarding pages; signup role (client|business) travels in auth metadata and the `handle_new_user` trigger writes it to `profiles.role`. Password reset uses the PKCE recovery flow: the email link must be opened in the requesting browser; `/reset-password` exchanges the code and calls `updateUser`. Favicon/OG images are code-generated (`icon.tsx`, `apple-icon.tsx`, `opengraph-image.tsx` via `ImageResponse`).
 - `src/app/blog/` — "Guild Notes", the SEO content layer: static Tucson-focused posts defined in `src/lib/blog-posts.ts` (add a post there and it appears on /blog and in the sitemap automatically). `sitemap.ts`/`robots.ts` + JSON-LD depend on `NEXT_PUBLIC_SITE_URL` (`src/lib/site.ts`) — set it in Vercel.
 - `src/app/actions.ts` — server actions: `postQuest` (session client, RLS-enforced insert) and `claimQuest` (service-role conditional update `where status='open'`; no payment yet — the PaymentIntent step slots in front of the same conditional update later).
 - `src/components/QuestBoardPage.tsx` — the board UI (client component: filters, claim/post modals). In live mode it renders server props and refreshes after actions; local state mutations exist only for demo mode.

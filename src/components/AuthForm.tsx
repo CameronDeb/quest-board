@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { UserRole } from "@/lib/database.types";
 
-type Mode = "signin" | "signup";
+type Mode = "signin" | "signup" | "reset";
 
 // Auth is an onboarding surface: clean and neutral, no parchment theming.
 export default function AuthForm({ initialMode }: { initialMode: Mode }) {
@@ -31,6 +31,19 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
     const supabase = createClient();
 
     try {
+      if (mode === "reset") {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: `${window.location.origin}/reset-password`,
+        });
+        if (error) {
+          setError(error.message);
+          return;
+        }
+        setNotice(
+          "If an account exists for that email, a reset link is on its way. Open it in this same browser.",
+        );
+        return;
+      }
       if (mode === "signin") {
         const { error } = await supabase.auth.signInWithPassword({
           email,
@@ -76,12 +89,18 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
   return (
     <div className="w-full max-w-sm rounded-xl border border-neutral-200 bg-white p-8 shadow-sm">
       <h1 className="text-xl font-semibold text-neutral-900">
-        {mode === "signin" ? "Sign in to Guildwork" : "Create your account"}
+        {mode === "signin"
+          ? "Sign in to Guildwork"
+          : mode === "signup"
+            ? "Create your account"
+            : "Reset your password"}
       </h1>
       <p className="mt-1 text-sm text-neutral-500">
         {mode === "signin"
           ? "Welcome back to the quest board."
-          : "Post quests as a client, or claim them as a business."}
+          : mode === "signup"
+            ? "Post quests as a client, or claim them as a business."
+            : "Enter your email and we'll send you a reset link."}
       </p>
 
       <form onSubmit={handleSubmit}>
@@ -132,19 +151,41 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
           required
         />
 
-        <label className={labelClass} htmlFor="password">
-          Password
-        </label>
-        <input
-          id="password"
-          type="password"
-          className={inputClass}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          autoComplete={mode === "signin" ? "current-password" : "new-password"}
-          minLength={8}
-          required
-        />
+        {mode !== "reset" && (
+          <>
+            <label className={labelClass} htmlFor="password">
+              Password
+            </label>
+            <input
+              id="password"
+              type="password"
+              className={inputClass}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete={
+                mode === "signin" ? "current-password" : "new-password"
+              }
+              minLength={8}
+              required
+            />
+          </>
+        )}
+
+        {mode === "signin" && (
+          <p className="mt-2 text-right text-xs">
+            <button
+              type="button"
+              className="text-neutral-500 underline hover:text-neutral-900"
+              onClick={() => {
+                setError("");
+                setNotice("");
+                setMode("reset");
+              }}
+            >
+              Forgot password?
+            </button>
+          </p>
+        )}
 
         {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
         {notice && <p className="mt-3 text-sm text-green-700">{notice}</p>}
@@ -158,7 +199,9 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
             ? "One moment…"
             : mode === "signin"
               ? "Sign in"
-              : "Create account"}
+              : mode === "signup"
+                ? "Create account"
+                : "Send reset link"}
         </button>
 
         {mode === "signup" && (
@@ -189,10 +232,14 @@ export default function AuthForm({ initialMode }: { initialMode: Mode }) {
           </>
         ) : (
           <>
-            Already a member?{" "}
+            {mode === "reset" ? "Remembered it?" : "Already a member?"}{" "}
             <button
               className="font-medium text-neutral-900 underline"
-              onClick={() => setMode("signin")}
+              onClick={() => {
+                setError("");
+                setNotice("");
+                setMode("signin");
+              }}
             >
               Sign in
             </button>
